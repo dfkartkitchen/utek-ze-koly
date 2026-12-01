@@ -36,7 +36,10 @@ zvuky (MP3 base64), textury z fotek školy. Žádné externí domény.
 - **Předměty a mechaniky:** lepicí páska (omráčí na 10 s), propustky – bílá kartička, past na strašidlo (zpomalí / omráčí;
   hráč má na začátku 5 a za každý nalezený klíč +5; v kódu pořád objekt `TOIL` a funkce `throwToilet`, počet v `PASS`),
   papuče (5 kusů náhodně po škole, v inventáři, klávesa P = 10 s neviditelný pro strašidla, `INVIS`, v multiplayeru `iv` v presence),
-  mince a kantýna (běh), inventář (baterie, zvonek, papuče), pejsek, výtah, výpadky světla, bouřka, tlukot srdce.
+  mince a kantýna (běh), inventář (baterie, zvonek, papuče), pes hlídač (V, max. 5, sedí a jednou hlasitě štěkne – syntetizovaný zvuk `bark` –
+  když se strašidlo přiblíží na 8 m; tančící pes byl odstraněn), výtah, výpadky světla, bouřka, tlukot srdce.
+  Výtah v multiplayeru: jeden společný; řídí ho živý hráč s nejmenším pid (presence `el`), ostatní posílají požadavky (`er`)
+  a ty se řadí do fronty `ELQ`, takže výtah se cestou nikdy neotočí; víc hráčů může jet stejným směrem současně.
   Čůrání a jídlo (čokoláda, energiťák) byly odstraněny.
 - **Vzhled:** hororový filtr (zrno, vinětace, barevné ladění, chromatická aberace při blízkosti strašidla), záře světel (jen PC),
   krev a nápisy na stěnách, prach. Ve škole je většinou světlo, zhasíná v nepravidelných intervalech.

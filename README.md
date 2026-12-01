@@ -29,7 +29,8 @@ soubor hry si stáhne každý návštěvník, takže zkušený člověk heslo ob
 - Strašidla David nebo Daniel Dufek, po 4 minutách přijde druhý učitel.
 - Každé 3 minuty se strašidla na 30 s rozzuří a běhají stejně rychle jako hráč (odpočet na obrazovce).
 - Lepicí páska, propustky (past na strašidlo: 5 na začátku, +5 za každý klíč), papuče (5 ve škole, P = 10 s neviditelnosti),
-  kantýna s během, inventář (baterie, zvonek, papuče), pejsek, výtah, výpadky světla, bouřka.
+  kantýna s během, inventář (baterie, zvonek, papuče), pes hlídač (V – jednou štěkne, když se blíží strašidlo),
+  výtah (v multiplayeru jeden společný, jezdí vždy jen jedním směrem), výpadky světla, bouřka.
 - Ovládání na PC i na mobilu (joystick + tlačítka).
 
 ## Multiplayer
