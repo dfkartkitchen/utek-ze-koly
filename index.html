@@ -1844,6 +1844,46 @@ for(f=0;f<FLOORS;f++){ if(f>0) link1(INN[f],OUTN[f-1]); if(f<FLOORS-1) link1(INN
 function nearestNode(x,y,z){ var b=0,bd=1e9; for(var i=0;i<N.length;i++){ var n=N[i],dy=(n.y-y)*3,d=(n.x-x)*(n.x-x)+(n.z-z)*(n.z-z)+dy*dy; if(d<bd){ bd=d; b=i; } } return b; }
 function bfs(s,g){ if(s===g) return []; var prev={},seen={},q=[s]; seen[s]=1; while(q.length){ var c=q.shift(); if(c===g) break; N[c].adj.forEach(function(n){ if(N[n].kind&&G&&G.noElev>0) return; if(!seen[n]){ seen[n]=1; prev[n]=c; q.push(n); } }); } if(!seen[g]) return []; var p=[],c2=g; while(c2!==s){ p.unshift(c2); c2=prev[c2]; } return p; }
 
+// ================= ghost navigation grid =================
+// Per-floor walkability grid built from the collision boxes (walls, desks, furniture). Ghosts use it for every move
+// within one floor, so they go around desks and can reach room corners, the gym and an open lift; stairs stay on the node graph.
+var NAV={c:0.25,r:0.24,x0:XL-0.6,z0:BK-0.4,w:0,d:0,g:null,ready:false,run:0,hk:[],hv:[]};
+function navInit(){ if(NAV.ready) return; NAV.ready=true; var c=NAV.c,r=NAV.r,W,n;
+  NAV.w=W=Math.ceil((XR+0.6-NAV.x0)/c); NAV.d=Math.ceil((ZS+0.2-NAV.z0)/c); n=W*NAV.d;
+  NAV.g=[]; NAV.cost=new Float32Array(n); NAV.from=new Int32Array(n); NAV.stamp=new Int32Array(n); NAV.closed=new Int32Array(n);
+  for(var f=0;f<FLOORS;f++){ var a=new Uint8Array(n),yy=f*H+0.05,ix,iz,x,z;
+    for(iz=0;iz<NAV.d;iz++) for(ix=0;ix<W;ix++){ x=NAV.x0+(ix+0.5)*c; z=NAV.z0+(iz+0.5)*c;
+      if(x>-4&&x<4&&z<LA-0.05) a[ix+iz*W]=1; else if(x>EX1&&x<EX2&&z>S0&&z<-CW+0.2) a[ix+iz*W]=2; }
+    walls.forEach(function(w){ if(yy<w.yMin||yy>=w.yMax) return;
+      var ax=Math.max(0,Math.floor((w.minX-r-NAV.x0)/c)),bx=Math.min(W-1,Math.ceil((w.maxX+r-NAV.x0)/c)),az=Math.max(0,Math.floor((w.minZ-r-NAV.z0)/c)),bz=Math.min(NAV.d-1,Math.ceil((w.maxZ+r-NAV.z0)/c));
+      for(var jz=az;jz<=bz;jz++){ var zz=NAV.z0+(jz+0.5)*c; if(zz<=w.minZ-r||zz>=w.maxZ+r) continue;
+        for(var jx=ax;jx<=bx;jx++){ var xx=NAV.x0+(jx+0.5)*c; if(xx>w.minX-r&&xx<w.maxX+r) a[jx+jz*W]=1; } } });
+    NAV.g.push(a); } }
+function navIdx(x,z){ var ix=Math.floor((x-NAV.x0)/NAV.c),iz=Math.floor((z-NAV.z0)/NAV.c); return (ix<0||iz<0||ix>=NAV.w||iz>=NAV.d)?-1:ix+iz*NAV.w; }
+function navPass(f,i){ if(i<0) return false; var v=NAV.g[f][i]; return v===0||(v===2&&doorOpenAt(f)>0.85&&Math.abs(E.y-f*H)<0.05); }
+function navCell(f,x,z,rad){ var i=navIdx(x,z); if(navPass(f,i)) return i; if(i<0) return -1; var ix=i%NAV.w,iz=(i/NAV.w)|0,best=-1,bd=1e9;
+  for(var dz=-rad;dz<=rad;dz++) for(var dx=-rad;dx<=rad;dx++){ var jx=ix+dx,jz=iz+dz; if(jx<0||jz<0||jx>=NAV.w||jz>=NAV.d) continue; var j=jx+jz*NAV.w; if(dx*dx+dz*dz<bd&&navPass(f,j)){ bd=dx*dx+dz*dz; best=j; } } return best; }
+function navSameFloor(a,b){ var f=Math.round(a/H); return f>=0&&f<FLOORS&&Math.abs(a-f*H)<0.15&&Math.abs(b-f*H)<0.15; }
+function navLOS(f,ax,az,bx,bz){ var dx=bx-ax,dz=bz-az,n=Math.ceil(Math.hypot(dx,dz)/(NAV.c*0.5)); for(var i=1;i<n;i++) if(!navPass(f,navIdx(ax+dx*i/n,az+dz*i/n))) return false; return true; }
+function hPush(k,v){ var hk=NAV.hk,hv=NAV.hv,i=hk.length; hk.push(k); hv.push(v); while(i>0){ var q=(i-1)>>1; if(hk[q]<=k) break; hk[i]=hk[q]; hv[i]=hv[q]; i=q; } hk[i]=k; hv[i]=v; }
+function hPop(){ var hk=NAV.hk,hv=NAV.hv,top=hv[0],k=hk.pop(),v=hv.pop(),n=hk.length; if(n){ var i=0; while(true){ var l=2*i+1,r2=l+1,m=i,mk=k; if(l<n&&hk[l]<mk){ m=l; mk=hk[l]; } if(r2<n&&hk[r2]<mk){ m=r2; } if(m===i) break; hk[i]=hk[m]; hv[i]=hv[m]; i=m; } hk[i]=k; hv[i]=v; } return top; }
+function navPath(x0,y0,z0,x1,z1){ navInit(); var f=Math.round(y0/H); if(f<0||f>=FLOORS||Math.abs(y0-f*H)>0.15) return null;
+  var s=navCell(f,x0,z0,4),t=navCell(f,x1,z1,4); if(s<0||t<0) return null; if(s===t) return [{x:x1,z:z1}];
+  var W=NAV.w,run=++NAV.run,cost=NAV.cost,from=NAV.from,stamp=NAV.stamp,closed=NAV.closed,tx=t%W,tz=(t/W)|0,found=false,exp=0;
+  NAV.hk.length=0; NAV.hv.length=0; stamp[s]=run; cost[s]=0; from[s]=-1; hPush(0,s);
+  while(NAV.hv.length&&exp<40000){ var cI=hPop(); if(closed[cI]===run) continue; closed[cI]=run; exp++; if(cI===t){ found=true; break; }
+    var cx=cI%W,cz=(cI/W)|0;
+    for(var dz=-1;dz<=1;dz++) for(var dx=-1;dx<=1;dx++){ if(!dx&&!dz) continue; var nx=cx+dx,nz=cz+dz; if(nx<0||nz<0||nx>=W||nz>=NAV.d) continue; var ni=nx+nz*W;
+      if(closed[ni]===run||!navPass(f,ni)) continue; if(dx&&dz&&(!navPass(f,cx+dx+cz*W)||!navPass(f,cx+(cz+dz)*W))) continue;
+      var nc=cost[cI]+(dx&&dz?1.4142:1); if(stamp[ni]===run&&cost[ni]<=nc) continue; stamp[ni]=run; cost[ni]=nc; from[ni]=cI;
+      var hx=Math.abs(nx-tx),hz=Math.abs(nz-tz); hPush(nc+Math.max(hx,hz)+0.4142*Math.min(hx,hz),ni); } }
+  if(!found) return null;
+  var pts=[],k=t; while(k!==s&&k>=0){ pts.unshift({x:NAV.x0+(k%W+0.5)*NAV.c,z:NAV.z0+(((k/W)|0)+0.5)*NAV.c}); k=from[k]; }
+  if(navIdx(x1,z1)===t) pts[pts.length-1]={x:x1,z:z1};
+  var out=[],cur={x:x0,z:z0},i=0; while(i<pts.length){ var j=i; while(j+1<pts.length&&navLOS(f,cur.x,cur.z,pts[j+1].x,pts[j+1].z)) j++; out.push(pts[j]); cur=pts[j]; i=j+1; }
+  return out; }
+function navStep(o,lp,st){ while(lp.length&&st>0){ var w=lp[0],dx=w.x-o.x,dz=w.z-o.z,d=Math.hypot(dx,dz); if(d<=st){ o.x=w.x; o.z=w.z; st-=d; lp.shift(); } else { o.x+=dx/d*st; o.z+=dz/d*st; st=0; } } return lp.length===0; }
+
 // ================= keys =================
 var kf=shuffle([1,2,3,4,5,6]).slice(0,5);
 var keyGeo=new THREE.TorusKnotGeometry(0.24,0.085,80,10);
@@ -3010,11 +3050,17 @@ function g2AI(dt){
   if(G2.slow>0) G2.slow-=dt;
   var TG=chaseTargetFrom(G2.x,G2.y,G2.z),dh=Math.hypot(G2.x-TG.x,G2.z-TG.z),chasing=Math.abs(G2.y-TG.y)<2.2&&dh<13; G2.chasing=chasing;
   G2.timer-=dt;
-  if(!G2.path.length||(chasing&&G2.timer<=0)){ var from=nearestNode(G2.x,G2.y,G2.z),target,tfl=Math.max(0,Math.min(FLOORS-1,Math.round(TG.y/H)));
+  var direct=chasing&&navSameFloor(G2.y,TG.y);
+  if(direct){ G2.navT=(G2.navT||0)-dt; if(G2.navT<=0||(G2.lp&&!G2.lp.length)){ G2.navT=0.4; G2.lp=navPath(G2.x,G2.y,G2.z,TG.x,TG.z); if(G2.lp){ G2.path=[]; G2.elp=null; G2.elpFor=-1; } } } else G2.lp=null;
+  if(direct&&G2.lp){ navStep(G2,G2.lp,ghostSpd(true,G2.slow)*dt); return; }
+  if(!G2.path.length||(chasing&&G2.timer<=0)){ G2.elpFor=-1; var from=nearestNode(G2.x,G2.y,G2.z),target,tfl=Math.max(0,Math.min(FLOORS-1,Math.round(TG.y/H)));
     if(chasing) target=nearestNode(TG.x,TG.y,TG.z); else if(LURE) target=nearestNode(LURE.x,LURE.y,LURE.z); else if(Math.random()<0.5) target=pick(floorNodes[tfl]); else target=Math.floor(Math.random()*N.length);
     var p=bfs2(from,target); if(p.length) G2.path=p; G2.timer=chasing?0.5:2; }
-  if(G2.path.length){ var t=N[G2.path[0]],ex=t.x-G2.x,ey=t.y-G2.y,ez=t.z-G2.z,d=Math.sqrt(ex*ex+ey*ey+ez*ez),st=ghostSpd(chasing,G2.slow)*dt;
-    if(d<st+0.05){ G2.x=t.x; G2.y=t.y; G2.z=t.z; G2.path.shift(); } else { G2.x+=ex/d*st; G2.y+=ey/d*st; G2.z+=ez/d*st; } }
+  if(G2.path.length){ var nid=G2.path[0],t=N[nid],st=ghostSpd(chasing,G2.slow)*dt;
+    if(navSameFloor(G2.y,t.y)){ if(G2.elpFor!==nid){ G2.elpFor=nid; G2.elp=navPath(G2.x,G2.y,G2.z,t.x,t.z); } } else G2.elp=null;
+    if(G2.elp){ if(navStep(G2,G2.elp,st)){ G2.x=t.x; G2.y=t.y; G2.z=t.z; G2.path.shift(); G2.elp=null; G2.elpFor=-1; } return; }
+    var ex=t.x-G2.x,ey=t.y-G2.y,ez=t.z-G2.z,d=Math.sqrt(ex*ex+ey*ey+ez*ez);
+    if(d<st+0.05){ G2.x=t.x; G2.y=t.y; G2.z=t.z; G2.path.shift(); G2.elpFor=-1; } else { G2.x+=ex/d*st; G2.y+=ey/d*st; G2.z+=ez/d*st; } }
 }
 function frenzyUI(){
   var txt='',cls='';
@@ -3080,8 +3126,11 @@ function loop(){
     if(MP&&!(MP.runner&&MP.mode!=='versus')){ mpGhostFollow(dt); } else if(G.stun>0){ G.stun-=dt; stunTick(); if(G.riding) ghostRide(dt); } else {
     if(G.riding){ ghostRide(dt); } else {
     G.timer-=dt; if(G.noElev>0) G.noElev-=dt;
+    var direct=chasingT&&navSameFloor(G.y,TG.y);
+    if(direct){ G.navT=(G.navT||0)-dt; if(G.navT<=0||(G.lp&&!G.lp.length)){ G.navT=0.4; G.lp=navPath(G.x,G.y,G.z,TG.x,TG.z); if(G.lp){ G.path=[]; G.elp=null; G.elpFor=-1; } } } else G.lp=null;
+    if(direct&&G.lp) navStep(G,G.lp,ghostSpd(true,G.slow)*dt); else {
     if(G.path.length===0||(chasingT&&G.timer<=0)){
-      var from=nearestNode(G.x,G.y,G.z),target; G.cur=from;
+      var from=nearestNode(G.x,G.y,G.z),target; G.cur=from; G.elpFor=-1;
       if(chasingT) target=nearestNode(TG.x,TG.y,TG.z); else if(LURE) target=nearestNode(LURE.x,LURE.y,LURE.z); else if(Math.random()<0.55) target=pick(floorNodes[tfl]); else target=Math.floor(Math.random()*N.length);
       var path=bfs(from,target); if(path.length) G.path=path; G.timer=chasingT?0.5:2; G.waitElev=0;
     }
@@ -3090,8 +3139,12 @@ function loop(){
         if(!gate){ G.waitElev+=dt; if(E.state==='idle'&&E.target===E.floor&&E.floor!==t.f&&!inCab()) E.target=t.f; if(G.waitElev>12){ G.path=[]; G.noElev=20; G.waitElev=0; } } else G.waitElev=0; }
       else if(t.kind==='out'&&cn.kind==='in'){ gate=false; G.riding={to:nid,from:cn.f,t:0}; G.noElev=25; }
       else if(cn.kind==='out'&&t.kind!=='in'&&t.kind!=='out'){ gate=E.state==='idle'&&E.floor===cn.f&&E.door>0.85; }
-      if(gate){ var ex=t.x-G.x,ey=t.y-G.y,ez=t.z-G.z,d=Math.sqrt(ex*ex+ey*ey+ez*ez),st=ghostSpd(chasingT,G.slow)*dt;
-        if(d<st+0.05){ G.x=t.x; G.y=t.y; G.z=t.z; G.cur=nid; G.path.shift(); } else { G.x+=ex/d*st; G.y+=ey/d*st; G.z+=ez/d*st; } } }
+      if(gate){ var st=ghostSpd(chasingT,G.slow)*dt;
+        if(!t.kind&&!cn.kind&&navSameFloor(G.y,t.y)){ if(G.elpFor!==nid){ G.elpFor=nid; G.elp=navPath(G.x,G.y,G.z,t.x,t.z); } } else G.elp=null;
+        if(G.elp){ if(navStep(G,G.elp,st)){ G.x=t.x; G.y=t.y; G.z=t.z; G.cur=nid; G.path.shift(); G.elp=null; G.elpFor=-1; } }
+        else { var ex=t.x-G.x,ey=t.y-G.y,ez=t.z-G.z,d=Math.sqrt(ex*ex+ey*ey+ez*ez);
+        if(d<st+0.05){ G.x=t.x; G.y=t.y; G.z=t.z; G.cur=nid; G.path.shift(); G.elpFor=-1; } else { G.x+=ex/d*st; G.y+=ey/d*st; G.z+=ez/d*st; } } } }
+    }
     }
     }
     G.bob+=dt; var jit=G.stun>0?0.12:(chasing?0.06:0.02);
