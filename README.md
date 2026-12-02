@@ -30,7 +30,7 @@ soubor hry si stáhne každý návštěvník, takže zkušený člověk heslo ob
 - Každé 3 minuty se strašidla na 30 s rozzuří a běhají stejně rychle jako hráč (odpočet na obrazovce).
 - Lepicí páska, propustky (past na strašidlo: 5 na začátku, +5 za každý klíč), papuče (5 ve škole, P = 10 s neviditelnosti),
   kantýna s během, inventář (baterie, zvonek, papuče), pes hlídač (V – jednou štěkne, když se blíží strašidlo),
-  výtah (v multiplayeru jeden společný, jezdí vždy jen jedním směrem), výpadky světla, bouřka.
+  výtah s panelem pro výběr patra (klidně z přízemí rovnou do 7. patra; v multiplayeru jeden společný, jezdí vždy jen jedním směrem), výpadky světla, bouřka.
 - Ovládání na PC i na mobilu (joystick + tlačítka).
 
 ## Multiplayer
@@ -46,7 +46,7 @@ Hostitel vybere režim a spustí hru.
 
 ## Ovládání (PC)
 WASD/šipky pohyb · myš rozhlížení · Shift běh · F/klik páska · X propustka · P papuče · V pes ·
-I/Tab inventář · E/Q výtah · 1/2 kantýna · G/H/J pozdravy (multiplayer) · M zvuk · Esc pauza
+I/Tab inventář · výtah: E přivolat, v kabině 0/2–7 nebo E/Q vybrat patro · 1/2 kantýna · G/H/J pozdravy (multiplayer) · M zvuk · Esc pauza
 
 ## Aktualizace hry
 Novou verzi ulož jako `index.html` do kořene repozitáře, pak:

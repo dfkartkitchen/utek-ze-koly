@@ -39,7 +39,9 @@ zvuky (MP3 base64), textury z fotek školy. Žádné externí domény.
   mince a kantýna (běh), inventář (baterie, zvonek, papuče), pes hlídač (V, max. 5, sedí a jednou hlasitě štěkne – syntetizovaný zvuk `bark` –
   když se strašidlo přiblíží na 8 m; tančící pes byl odstraněn), výtah, výpadky světla, bouřka, tlukot srdce.
   Výtah v multiplayeru: jeden společný; řídí ho živý hráč s nejmenším pid (presence `el`), ostatní posílají požadavky (`er`)
-  a ty se řadí do fronty `ELQ`, takže výtah se cestou nikdy neotočí; víc hráčů může jet stejným směrem současně.
+  a ty se řadí do fronty `ELQ`, takže výtah se cestou nikdy neotočí; víc hráčů může jet stejným směrem současně
+  (patro ve stejném směru před cílem se stane zastávkou cestou). V kabině je panel `#elevPanel` (P, 2–7) pro PC i mobil;
+  E/Q v kabině jen posouvají výběr `ELSEL` a výtah se rozjede 0,9 s po posledním stisku.
   Čůrání a jídlo (čokoláda, energiťák) byly odstraněny.
 - **Vzhled:** hororový filtr (zrno, vinětace, barevné ladění, chromatická aberace při blízkosti strašidla), záře světel (jen PC),
   krev a nápisy na stěnách, prach. Ve škole je většinou světlo, zhasíná v nepravidelných intervalech.

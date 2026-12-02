@@ -35,6 +35,12 @@
   #cross{ position:fixed; top:50%; left:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:rgba(233,223,216,.5); z-index:5; display:none; }
   .overlay{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,#140a0c 0%,#020102 80%); z-index:10; text-align:center; padding:24px; }
   .overlay.hidden{ display:none; }
+  #elevPanel{ position:fixed; left:50%; bottom:calc(78px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:7; display:none; background:rgba(14,10,12,.9); border:1px solid #4a2026; border-radius:12px; padding:8px 10px 10px; text-align:center; }
+  #elevPanel.show{ display:block; } #elevPanel .et{ font-size:13px; color:var(--ink-dim); margin-bottom:6px; } #elevPanel .er{ display:flex; gap:6px; }
+  #elevPanel button{ margin:0; padding:0; width:44px; height:44px; border-radius:50%; background:#d9d9d6; color:#1a1a1a; font:700 17px 'Poppins',system-ui,sans-serif; border:3px solid transparent; position:relative; touch-action:manipulation; }
+  #elevPanel button.cur{ border-color:#ff5a3a; } #elevPanel button.tgt{ background:#ff5a3a; color:#fff; } #elevPanel button.q::after{ content:''; position:absolute; top:-2px; right:-2px; width:11px; height:11px; border-radius:50%; background:var(--key); }
+  body.mobile #elevPanel{ padding:6px 8px 8px; bottom:calc(64px + env(safe-area-inset-bottom,0px)); } body.mobile #elevPanel .er{ gap:4px; } body.mobile #elevPanel button{ width:36px; height:36px; font-size:15px; }
+  #elevPanel button.sel{ animation:esel .5s infinite alternate; } @keyframes esel{ to{ background:#ffb19f; } }
   #gate{ z-index:100; } #gate .inp{ width:200px; text-align:center; font-size:26px; letter-spacing:.35em; } #gate .err{ color:var(--accent-glow); min-height:22px; margin-top:8px; font-size:15px; }
   #gate.shake .card{ animation:gshake .35s; } @keyframes gshake{ 25%{ transform:translateX(-9px); } 75%{ transform:translateX(9px); } }
   .card{ max-width:560px; } .card h1{ font-size:48px; margin:0 0 6px; color:var(--accent-glow); text-shadow:0 0 18px rgba(255,91,77,.5); } .card h1.win{ color:var(--key); }
@@ -206,8 +212,6 @@ function gateHash(t){ var h=2166136261; for(var i=0;i<t.length;i++){ h^=t.charCo
   </div>
   <div id="temo"><button class="tb" id="tbWave">👋</button><button class="tb" id="tbDance">💃</button><button class="tb" id="tbCheer">🙌</button></div>
   <div id="tctx">
-    <button class="tb ctx" id="tbUp">▲<span>Výtah nahoru</span></button>
-    <button class="tb ctx" id="tbDown">▼<span>Výtah dolů</span></button>
     <button class="tb ctx" id="tbCall">🛗<span>Přivolat výtah</span></button>
     <button class="tb ctx" id="tbBuy">🪙<span>30 s běhu</span></button>
     <button class="tb ctx" id="tbSell">💰<span>Vše za čas</span></button>
@@ -226,7 +230,7 @@ function gateHash(t){ var h=2166136261; for(var i=0;i<t.length;i++){ h^=t.charCo
   <div id="stamWrap"><div class="stLbl"><span>🏃 VÝDRŽ</span><span id="stamTxt">0 s · kup si běh v kantýně</span></div><div id="stamBar"><div id="stamBarFill"></div></div></div>
 </div>
 <div id="inv" class="hidden"><div class="invCard"><div class="invHead"><span>🎒 Inventář</span><button id="invClose" aria-label="Zavřít">✕</button></div><div class="invRow" id="invFixed"></div><div class="invGrid" id="invGrid"></div><div class="invInfo" id="invInfo"></div></div></div>
-<div id="toast"></div><div id="frenzy"></div><div id="hint"></div><div id="stun"></div><div id="vignette"></div><div id="invisFx" style="position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,rgba(120,200,255,0) 45%,rgba(120,200,255,.42) 100%)"></div><div id="cross"></div>
+<div id="elevPanel"><div class="et">🛗 Kam jedeš? <span class="deskOnly">(klávesy 0 = přízemí, 2–7 = patro, nebo E / Q)</span></div><div class="er"><button data-f="0">P</button><button data-f="1">2</button><button data-f="2">3</button><button data-f="3">4</button><button data-f="4">5</button><button data-f="5">6</button><button data-f="6">7</button></div></div><div id="toast"></div><div id="frenzy"></div><div id="hint"></div><div id="stun"></div><div id="vignette"></div><div id="invisFx" style="position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,rgba(120,200,255,0) 45%,rgba(120,200,255,.42) 100%)"></div><div id="cross"></div>
 
 <div class="overlay" id="start"><div class="card">
   <h1 class="spooky">Útěk ze školy</h1>
@@ -238,7 +242,7 @@ function gateHash(t){ var h=2166136261; for(var i=0;i<t.length;i++){ h^=t.charCo
     <div>🎫 Máš <span>5 propustek</span> (klávesa X). Hoď ji na zem – strašidlo, které na ni šlápne, se zpomalí nebo omráčí. Za každý nalezený klíč dostaneš dalších 5.</div>
     <div>🥿 Po škole je schováno <span>5 papučí</span>. Seber je a nasaď klávesou P – na 10 s tě strašidla neuvidí.</div>
     <div>🚪 Hlavní východ je ve vstupní hale naproti schodišti.</div>
-    <div>🛗 Vedle schodiště je výtah: E nahoru, Q dolů, číslo patra (0 = přízemí).</div>
+    <div>🛗 Vedle schodiště je výtah. U dveří ho přivoláš klávesou E, v kabině vybereš patro na panelu – klidně z přízemí rovnou do 7. patra (klávesy 0 = přízemí, 2–7, nebo E / Q).</div>
     <div>👻 Strašidlo chodí po celé škole, po schodech a jezdí i výtahem (vždy o patro). Pokaždé začne v jiném patře.</div>
     <div>⏱️ Hra se postupně ztěžuje: každé 3 minuty se strašidla na 30 s rozzuří a běhají stejně rychle jako ty, po 4 minutách přijde druhý učitel.</div>
     <div>🧑‍🎓 Ve škole jsou spolužáci. Když k nim dojdeš, prozradí ti, kde strašidlo je.</div>
@@ -1747,7 +1751,20 @@ var ELQ=[],ELSEEN={},ELN=0,ELREQ=null;
 function elevAuthPid(){ var c=[]; if(MP.st==='alive'&&state!=='start') c.push(myPid); MP.others.forEach(function(o){ if(o.st==='alive'&&o.pid) c.push(o.pid); }); c.sort(); return c[0]||myPid; }
 function elevIsAuth(){ return !MP||elevAuthPid()===myPid; }
 function elevRemote(pid){ for(var i=0;i<MP.others.length;i++){ var o=MP.others[i]; if(o.el&&(!pid||o.pid===pid)) return o.el; } return null; }
-function elevQueue(t){ if(t===E.target||ELQ.indexOf(t)>=0) return; if(E.state==='idle'&&t===E.floor){ E.idleT=0; return; } ELQ.push(t); }
+function elevQueue(t){ if(t===E.target||ELQ.indexOf(t)>=0) return; if(E.state==='idle'&&t===E.floor){ E.idleT=0; return; }
+  if(E.target!==E.floor||E.state!=='idle'){ var pos=E.y/H,dir=Math.sign(E.target-pos); if(dir&&Math.sign(t-pos)===dir&&Math.abs(t*H-E.y)>0.3&&Math.abs(t-pos)<Math.abs(E.target-pos)){ ELQ.unshift(E.target); E.target=t; return; } }
+  ELQ.push(t); }
+var ELSEL=null,ELSELT=0;
+function elevStep(d){ var b=ELSEL!==null?ELSEL:(E.state==='idle'?E.floor:E.target); ELSEL=Math.max(0,Math.min(FLOORS-1,b+d)); ELSELT=0.9; }
+var elevPanelKey='';
+function elevPanelUpdate(dt){
+  if(ELSEL!==null){ ELSELT-=dt; if(ELSELT<=0||!inCab()){ var st=ELSEL; ELSEL=null; if(inCab()) elevRequest(st); } }
+  var on=state==='playing'&&inCab(),cur=Math.round(E.y/H),go=E.state!=='idle'||E.target!==E.floor;
+  var key=on?[cur,E.target,go,ELQ.join(','),ELSEL].join('|'):'off'; if(key===elevPanelKey) return; elevPanelKey=key;
+  $('elevPanel').classList.toggle('show',on); if(!on) return;
+  [].forEach.call($('elevPanel').querySelectorAll('button'),function(b){ var f=+b.getAttribute('data-f'); b.classList.toggle('cur',f===cur); b.classList.toggle('tgt',go&&f===E.target); b.classList.toggle('q',ELQ.indexOf(f)>=0); b.classList.toggle('sel',f===ELSEL); }); }
+(function(){ function pick(e){ var b=e.target.closest?e.target.closest('button'):null; if(!b) return; e.preventDefault(); e.stopPropagation(); if(state==='playing'&&inCab()){ ELSEL=null; elevRequest(+b.getAttribute('data-f')); elevPanelKey=''; } }
+  var ep=document.getElementById('elevPanel'); ep.addEventListener('touchstart',pick,{passive:false}); ep.addEventListener('mousedown',pick); })();
 function elevRequest(t){ t=Math.max(0,Math.min(FLOORS-1,t));
   if(!MP){ E.target=t; return; }
   if((E.state!=='idle'||E.target!==E.floor)&&t!==E.target) toast('🛗 Výtah právě jede jinam. Tvoje patro je ve frontě – výtah se cestou neotáčí.',2800);
@@ -1761,6 +1778,7 @@ function elevFollow(dt){
   if(inCab()&&(E.state==='moving'||Math.abs(a.y-E.y)>0.001)) P0.y=E.y;
 }
 function elevUpdate(dt){
+  elevPanelUpdate(dt);
   if(MP&&!elevIsAuth()) elevFollow(dt); else {
   if(MP){ if(!E.synced){ var a0=elevRemote(); if(a0){ E.floor=a0.f; E.target=a0.t; E.state=a0.s; E.y=a0.y; E.door=a0.d; ELQ=(a0.q||[]).slice(); } E.synced=true; }
     elevSeenRequests(true);
@@ -1916,8 +1934,8 @@ var down={};
 var $=function(id){ return document.getElementById(id); };
 var state='start',clock=new THREE.Clock(),toastT=null;
 addEventListener('keydown',function(e){ if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')) return; down[e.code]=true; if(e.code==='KeyM'){ toggleMute(); return; } if(state!=='playing') return; if(e.code==='Escape'&&noLock){ state='paused'; $('pause').classList.remove('hidden'); SND.hudba.pause(); return; } if(e.code==='KeyI'||e.code==='Tab'){ if(e.preventDefault) e.preventDefault(); toggleInv(); return; } if(invOpen&&e.code==='Escape'){ toggleInv(false); return; } if(e.code==='KeyG'){ sendEmote('wave'); return; } if(e.code==='KeyH'){ sendEmote('dance'); return; } if(e.code==='KeyJ'){ sendEmote('cheer'); return; } if(e.code==='KeyV'){ spawnDog(); return; } if(e.code==='KeyX'){ throwToilet(); return; } if(e.code==='KeyP'){ useSlippers(); return; } if(e.code==='KeyF'){ doThrow(); return; }
-  var base=E.state==='idle'?E.floor:E.target,t=null;
-  if(inCab()){ if(e.code==='KeyE') t=base+1; else if(e.code==='KeyQ') t=base-1; else { var m=e.code.match(/^(Digit|Numpad)(\d)$/); if(m){ var d=+m[2]; t=d<=1?0:d-1; } } if(t!==null) elevRequest(t); }
+  var t=null;
+  if(inCab()){ if(e.code==='KeyE') elevStep(1); else if(e.code==='KeyQ') elevStep(-1); else { var m=e.code.match(/^(Digit|Numpad)(\d)$/); if(m){ var d=+m[2]; t=d<=1?0:d-1; } } if(t!==null){ ELSEL=null; elevRequest(t); } }
   else if((e.code==='KeyE'||e.code==='KeyQ')&&nearElevDoor()&&!G.riding){ elevRequest(Math.round(P0.y/H)); }
   else if(inShop()&&(e.code==='Digit1'||e.code==='Numpad1')) buyRun();
   else if(inShop()&&(e.code==='Digit2'||e.code==='Numpad2')) sellAll();
@@ -2807,7 +2825,7 @@ var TOUCH={on:false,jx:0,jy:0,jid:null,lid:null,cx:0,cy:0,lx:0,ly:0,run:false,ct
   btn('tbLook',function(){ P0.pitch=0; }); btn('tbInv',function(){ toggleInv(); });
   btn('tbWave',function(){ sendEmote('wave'); }); btn('tbDance',function(){ sendEmote('dance'); }); btn('tbCheer',function(){ sendEmote('cheer'); });
   if(MP) document.body.classList.add('mpgame');
-  btn('tbUp',function(){ fireKey('KeyE'); }); btn('tbDown',function(){ fireKey('KeyQ'); }); btn('tbCall',function(){ fireKey('KeyE'); });
+  btn('tbCall',function(){ fireKey('KeyE'); });
   btn('tbBuy',function(){ fireKey('Digit1'); }); btn('tbSell',function(){ fireKey('Digit2'); });
   $('tbPause').addEventListener('touchstart',function(e){ e.preventDefault(); if(state==='playing'){ state='paused'; $('pause').classList.remove('hidden'); try{ SND.hudba.pause(); }catch(e2){} } },{passive:false});
   function goFS(){ try{ var el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen; if(rq&&!document.fullscreenElement){ var p=rq.call(el); if(p&&p.then) p.then(function(){ try{ screen.orientation.lock('landscape').catch(function(){}); }catch(e){} }).catch(function(){}); } }catch(e){} }
@@ -2818,7 +2836,7 @@ function touchTick(){
   if(!pl) return;
   var cab=inCab(),door=!cab&&nearElevDoor()&&doorOpenAt(Math.round(P0.y/H))<0.85,shop=!cab&&inShop();
   var key=(cab?'c':'')+(door?'d':'')+(shop?'s':'');
-  if(key!==TOUCH.ctxKey){ TOUCH.ctxKey=key; $('tbUp').classList.toggle('show',cab); $('tbDown').classList.toggle('show',cab); $('tbCall').classList.toggle('show',door); $('tbBuy').classList.toggle('show',shop); $('tbSell').classList.toggle('show',shop); }
+  if(key!==TOUCH.ctxKey){ TOUCH.ctxKey=key; $('tbCall').classList.toggle('show',door); $('tbBuy').classList.toggle('show',shop); $('tbSell').classList.toggle('show',shop); }
   if(TOUCH.run&&runTime<=0&&!down.ShiftLeft){ down.ShiftLeft=true; }
 }
 
@@ -3040,7 +3058,7 @@ function loop(){
     camera.position.set(P0.x,P0.y+EYE,P0.z); camera.rotation.y=P0.yaw; camera.rotation.x=P0.pitch;
     var fl=Math.max(0,Math.min(FLOORS-1,Math.floor((P0.y+0.6)/H)));
     if(fl!==lastFloor){ lastFloor=fl; $('floorVal').textContent=fname(fl); }
-    if(inCab()){ setHint(E.state==='moving'?'Výtah jede… → '+fname(E.target):'VÝTAH · E nahoru · Q dolů · 0 = přízemí, 2–7 = patro · teď: '+fname(E.floor)); }
+    if(inCab()){ setHint(E.state==='moving'?'Výtah jede… → '+fname(E.target):'VÝTAH · teď '+fname(E.floor)+' · vyber patro na panelu'); }
     else if(nearElevDoor()&&doorOpenAt(Math.round(P0.y/H))<0.85){ setHint(E.target===Math.round(P0.y/H)&&E.state!=='idle'?'Výtah přijíždí…':(MP&&ELQ.indexOf(Math.round(P0.y/H))>=0?'Výtah je přivolaný – teď veze jiné hráče, pak přijede pro tebe…':'Stiskni E pro přivolání výtahu')); }
     else if(visCache&&!proj) setHint('Strašidlo na dohled · klikni nebo F = hoď pásku');
     else if(inShop()) setHint('KANTÝNA · 1 = 30 s běhu za 1 minci · 2 = všechny mince ('+coinCount+') za '+(coinCount*30)+' s · máš '+coinCount+' '+mincWord(coinCount));
