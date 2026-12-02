@@ -33,6 +33,8 @@ zvuky (MP3 base64), textury z fotek školy. Žádné externí domény.
 - **Strašidla:** David Dufek / Daniel Dufek (výběr na startu), animovaný rig z fotky, modrá omráčená podoba, vlastní hlasy.
   Po 4 minutách se objeví druhý učitel (ten druhý z nabídky). Každé 3 minuty se strašidla na 30 s rozzuří
   a běhají rychlostí běžícího hráče (odpočet nahoře na obrazovce, varování 10 s předem).
+- **Hlášky strašidel** (`SNDDATA.laughsDavid` 12 nahrávek, `SNDDATA.laughs` = Daniel 10 nahrávek, ElevenLabs). Sprosté hlášky
+  („Do prdele, zas někdo hulí na hajzlu!“, „Kdo je tvůj třídní? Do prdele!“) jsou odstraněné; nové hlášky nesmí obsahovat vulgarismy.
 - **Pohyb strašidel:** v rámci patra hledají cestu po mřížce průchodnosti 25 cm (`NAV`, `navPath` = A*), postavené z kolizních boxů
   (zdi, lavice, nábytek), takže obcházejí lavice a dojdou do rohů, tělocvičny i do otevřeného výtahu. Mezi patry (schody, výtah)
   dál používají síť bodů `N`/`bfs`. Zóna výtahu je v mřížce průchozí jen při otevřených dveřích.
